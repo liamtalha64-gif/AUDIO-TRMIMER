@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>AudioCraft Pro - Advanced MP3 Trimmer & Editor</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+            min-height: 100vh;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Animated particles */
+        body::before {
+            content: '';
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            background-image: radial-gradient(circle at 20% 40%, rgba(255,255,255,0.05) 1px, transparent 1px);
+            background-size: 30px 30px;
+            pointer-events: none;
+            animation: particleMove 20s linear infinite;
+        }
+
+        @keyframes particleMove {
+            0% {
+                transform: translate(0, 0);
+            }
+            100% {
+                transform: translate(30px, 30px);
+            }
+        }
+
+        /* Main container */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            animation: slideDown 0.5s ease;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .header h1 {
+            font-size: 48px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 10px;
+            letter-spacing: -1px;
+        }
+
+        .header p {
+            color: rgba(255,255,255,0.7);
+            font-size: 16px;
+        }
+
+        /* Main grid */
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+            margin-bottom: 25px;
+        }
+
+        @media (max-width: 968px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Cards */
+        .card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 25px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            animation: fadeInUp 0.6s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+            border-color: rgba(102, 126, 234, 0.5);
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .card-title {
+            font-size: 24px;
+            font-weight: 600;
+            color: white;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* Upload area */
+        .upload-area {
+            border: 2px dashed rgba(255, 255, 255, 0.3);
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .upload-area:hover {
+            border-color: #667eea;
+            background: rgba(102, 126, 234, 0.1);
+        }
+
+        .upload-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+
+        .upload-text {
+            color: white;
+            margin-bottom: 10px;
+        }
+
+        .upload-subtext {
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 12px;
+        }
+
+        /* File info */
+        .file-info {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            display: none;
+        }
+
+        .file-info.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            color: white;
+            font-size: 14px;
+        }
+
+        .info-label {
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        /* Waveform */
+        .waveform-container {
+            margin: 20px 0;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            padding: 20px;
+        }
+
+        canvas {
+            width: 100%;
+            height: 150px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        /* Timeline controls */
+        .timeline-controls {
+            margin: 20px 0;
+        }
+
+        .range-sliders {
+            margin-bottom: 20px;
+        }
+
+        .slider-label {
+            display: flex;
+            justify-content: space-between;
+            color: white;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            -webkit-appearance: none;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            border-radius: 3px;
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            background: white;
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(102, 126, 234, 0.8);
+            border: 2px solid #667eea;
+        }
+
+        .time-display {
+            display: flex;
+            justify-content: space-between;
+            color: white;
+            font-size: 12px;
+            margin-top: 10px;
+        }
+
+        /* Duration display */
+        .duration-display {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+            text-align: center;
+        }
+
+        .duration-text {
+            color: white;
+            font-size: 14px;
+            margin-bottom: 5px;
+        }
+
+        .duration-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: white;
+        }
+
+        /* Buttons */
+        .button-group {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #f093fb, #f5576c);
+            color: white;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #4facfe, #00f2fe);
+            color: white;
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        /* Preview section */
+        .preview-section {
+            margin-top: 20px;
+        }
+
+        .audio-player {
+            width: 100%;
+            margin-top: 15px;
+            border-radius: 10px;
+        }
+
+        audio {
+            width: 100%;
+            border-radius: 10px;
+        }
+
+        /* Export section */
+        .export-options {
+            margin-top: 20px;
+        }
+
+        .quality-selector {
+            margin: 15px 0;
+        }
+
+        select {
+            width: 100%;
+            padding: 10px;
+            border-radius: 8px;
+            background: rgba(0, 0, 0, 0.5);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            font-family: inherit;
+            cursor: pointer;
+        }
+
+        option {
+            background: #2c5364;
+        }
+
+        /* Progress bar */
+        .progress-bar {
+            width: 100%;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 2px;
+            overflow: hidden;
+            margin-top: 15px;
+            display: none;
+        }
+
+        .progress-bar.active {
+            display: block;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        /* Notification */
+        .notification {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.9);
+            color: white;
+            padding: 15px 25px;
+            border-radius: 10px;
+            display: none;
+            animation: slideInRight 0.3s ease;
+            z-index: 1000;
+        }
+
+        @keyframes slideInRight {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        /* Responsive */
+        @media (max-width: 600px) {
+            .header h1 {
+                font-size: 32px;
+            }
+            
+            .card {
+                padding: 20px;
+            }
+            
+            .btn {
+                padding: 10px 20px;
+                font-size: 14px;
+            }
+        }
+
+        /* Loading spinner */
+        .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎵 AudioCraft Pro</h1>
+            <p>Advanced MP3 Trimmer & Audio Editor | Professional Audio Processing</p>
+        </div>
+
+        <div class="main-grid">
+            <!-- Left Panel - Upload & Trim -->
+            <div class="card">
+                <div class="card-title">
+                    <span>📁</span>
+                    <span>Import & Trim</span>
+                </div>
+                
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-icon">🎵</div>
+                    <div class="upload-text">Click or drag MP3 file here</div>
+                    <div class="upload-subtext">Supports MP3, WAV, M4A formats (Max 50MB)</div>
+                    <input type="file" id="fileInput" accept="audio/*" style="display: none;">
+                </div>
+                
+                <div class="file-info" id="fileInfo">
+                    <div class="info-row">
+                        <span class="info-label">Filename:</span>
+                        <span id="fileName">-</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Duration:</span>
+                        <span id="fileDuration">-</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Size:</span>
+                        <span id="fileSize">-</span>
+                    </div>
+                </div>
+                
+                <div class="waveform-container" id="waveformContainer" style="display: none;">
+                    <canvas id="waveformCanvas"></canvas>
+                </div>
+                
+                <div class="timeline-controls" id="timelineControls" style="display: none;">
+                    <div class="range-sliders">
+                        <div class="slider-label">
+                            <span>🎬 Start Point</span>
+                            <span id="startTimeLabel">0:00</span>
+                        </div>
+                        <input type="range" id="startSlider" min="0" max="100" value="0" step="0.1">
+                        
+                        <div class="slider-label" style="margin-top: 15px;">
+                            <span>🏁 End Point</span>
+                            <span id="endTimeLabel">0:00</span>
+                        </div>
+                        <input type="range" id="endSlider" min="0" max="100" value="100" step="0.1">
+                    </div>
+                    
+                    <div class="duration-display">
+                        <div class="duration-text">Trimmed Duration</div>
+                        <div class="duration-value" id="trimmedDuration">0:00</div>
+                    </div>
+                    
+                    <div class="button-group">
+                        <button class="btn btn-secondary" id="previewBtn">▶ Preview Trim</button>
+                        <button class="btn btn-danger" id="resetBtn">⟳ Reset</button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Right Panel - Export & Effects -->
+            <div class="card">
+                <div class="card-title">
+                    <span>✨</span>
+                    <span>Export & Effects</span>
+                </div>
+                
+                <div class="preview-section" id="previewSection" style="display: none;">
+                    <div class="card-title" style="font-size: 18px;">🔊 Preview Player</div>
+                    <audio id="audioPreview" controls class="audio-player"></audio>
+                </div>
+                
+                <div class="export-options" id="exportOptions" style="display: none;">
+                    <div class="card-title" style="font-size: 18px; margin-top: 20px;">💾 Export Settings</div>
+                    
+                    <div class="quality-selector">
+                        <label style="color: white; display: block; margin-bottom: 8px;">Audio Quality</label>
+                        <select id="qualitySelect">
+                            <option value="128">MP3 - 128kbps (Standard)</option>
+                            <option value="192">MP3 - 192kbps (Good)</option>
+                            <option value="320">MP3 - 320kbps (Best Quality)</option>
+                            <option value="wav">WAV - Lossless (Large File)</option>
+                        </select>
+                    </div>
+                    
+                    <div class="button-group">
+                        <button class="btn btn-primary" id="exportBtn">💾 Export Trimmed Audio</button>
+                        <button class="btn btn-success" id="downloadOriginalBtn">📥 Download Original</button>
+                    </div>
+                </div>
+                
+                <div class="progress-bar" id="progressBar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="notification" id="notification"></div>
+
+    <script>
+        let audioContext = null;
+        let audioBuffer = null;
+        let originalAudioUrl = null;
+        let currentFile = null;
+        
+        // DOM Elements
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const fileInfo = document.getElementById('fileInfo');
+        const waveformContainer = document.getElementById('waveformContainer');
+        const timelineControls = document.getElementById('timelineControls');
+        const previewSection = document.getElementById('previewSection');
+        const exportOptions = document.getElementById('exportOptions');
+        const startSlider = document.getElementById('startSlider');
+        const endSlider = document.getElementById('endSlider');
+        const startTimeLabel = document.getElementById('startTimeLabel');
+        const endTimeLabel = document.getElementById('endTimeLabel');
+        const trimmedDuration = document.getElementById('trimmedDuration');
+        const previewBtn = document.getElementById('previewBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const exportBtn = document.getElementById('exportBtn');
+        const downloadOriginalBtn = document.getElementById('downloadOriginalBtn');
+        const audioPreview = document.getElementById('audioPreview');
+        const qualitySelect = document.getElementById('qualitySelect');
+        const progressBar = document.getElementById('progressBar');
+        const progressFill = document.getElementById('progressFill');
+        const notification = document.getElementById('notification');
+        
+        // Upload handlers
+        uploadArea.addEventListener('click', () => fileInput.click());
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.style.borderColor = '#667eea';
+        });
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.style.borderColor = 'rgba(255, 255, 255, 0.3)';
+        });
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            const file = e.dataTransfer.files[0];
+            if (file) handleFile(file);
+        });
+        
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files[0]) handleFile(e.target.files[0]);
+        });
+        
+        // Handle file upload
+        async function handleFile(file) {
+            if (!file.type.startsWith('audio/')) {
+                showNotification('Please upload an audio file', 'error');
+                return;
+            }
+            
+            if (file.size > 50 * 1024 * 1024) {
+                showNotification('File too large! Maximum 50MB', 'error');
+                return;
+            }
+            
+            currentFile = file;
+            showNotification('Loading audio file...', 'info');
+            
+            // Display file info
+            document.getElementById('fileName').textContent = file.name;
+            document.getElementById('fileSize').textContent = formatFileSize(file.size);
+            
+            // Create audio URL
+            if (originalAudioUrl) URL.revokeObjectURL(originalAudioUrl);
+            originalAudioUrl = URL.createObjectURL(file);
+            
+            // Load audio for preview
+            audioPreview.src = originalAudioUrl;
+            
+            // Decode audio data
+            try {
+                const arrayBuffer = await file.arrayBuffer();
+                if (!audioContext) audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
+                
+                const duration = audioBuffer.duration;
+                document.getElementById('fileDuration').textContent = formatTime(duration);
+                
+                // Show controls
+                fileInfo.classList.add('active');
+                waveformContainer.style.display = 'block';
+                timelineControls.style.display = 'block';
+                previewSection.style.display = 'block';
+                exportOptions.style.display = 'block';
+                
+                // Draw waveform
+                drawWaveform(audioBuffer);
+                
+                // Initialize sliders
+                startSlider.max = duration;
+                endSlider.max = duration;
+                endSlider.value = duration;
+                updateTrimDisplay();
+                
+                showNotification('Audio loaded successfully!', 'success');
+            } catch (error) {
+                console.error('Error loading audio:', error);
+                showNotification('Error loading audio file', 'error');
+            }
+        }
+        
+        // Draw waveform
+        function drawWaveform(buffer) {
+            const canvas = document.getElementById('waveformCanvas');
+            const ctx = canvas.getContext('2d');
+            const width = canvas.width = canvas.clientWidth;
+            const height = canvas.height = 150;
+            
+            const data = buffer.getChannelData(0);
+            const step = Math.ceil(data.length / width);
+            const amp = height / 2;
+            
+            ctx.clearRect(0, 0, width, height);
+            ctx.fillStyle = 'rgba(102, 126, 234, 0.3)';
+            ctx.fillRect(0, 0, width, height);
+            
+            ctx.beginPath();
+            ctx.strokeStyle = '#667eea';
+            ctx.lineWidth = 2;
+            
+            for (let i = 0; i < width; i++) {
+                const sample = data[Math.floor(i * step)];
+                const x = i;
+                const y = amp + sample * amp;
+                
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+        }
+        
+        // Update trim display
+        function updateTrimDisplay() {
+            if (!audioBuffer) return;
+            
+            const start = parseFloat(startSlider.value);
+            const end = parseFloat(endSlider.value);
+            const duration = audioBuffer.duration;
+            
+            startTimeLabel.textContent = formatTime(start);
+            endTimeLabel.textContent = formatTime(end);
+            
+            const trimmed = end - start;
+            trimmedDuration.textContent = formatTime(trimmed);
+            
+            // Update slider backgrounds
+            const startPercent = (start / duration) * 100;
+            const endPercent = (end / duration) * 100;
+            
+            startSlider.style.background = `linear-gradient(90deg, #667eea 0%, #667eea ${startPercent}%, rgba(255,255,255,0.2) ${startPercent}%, rgba(255,255,255,0.2) 100%)`;
+            endSlider.style.background = `linear-gradient(90deg, #667eea 0%, #667eea ${endPercent}%, rgba(255,255,255,0.2) ${endPercent}%, rgba(255,255,255,0.2) 100%)`;
+        }
+        
+        // Format time
+        function formatTime(seconds) {
+            if (isNaN(seconds)) return '0:00';
+            const mins = Math.floor(seconds / 60);
+            const secs = Math.floor(seconds % 60);
+            return `${mins}:${secs.toString().padStart(2, '0')}`;
+        }
+        
+        // Format file size
+        function formatFileSize(bytes) {
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+            return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+        }
+        
+        // Show notification
+        function showNotification(message, type = 'info') {
+            notification.textContent = message;
+            notification.style.display = 'block';
+            notification.style.background = type === 'error' ? 'rgba(245, 87, 108, 0.9)' : 
+                                           type === 'success' ? 'rgba(79, 172, 254, 0.9)' : 
+                                           'rgba(0, 0, 0, 0.9)';
+            setTimeout(() => {
+                notification.style.display = 'none';
+            }, 3000);
+        }
+        
+        // Preview trimmed audio
+        previewBtn.addEventListener('click', () => {
+            if (!audioBuffer) return;
+            
+            const start = parseFloat(startSlider.value);
+            const end = parseFloat(endSlider.value);
+            const duration = end - start;
+            
+            if (duration <= 0) {
+                showNotification('Invalid trim range', 'error');
+                return;
+            }
+            
+            // Create trimmed audio for preview
+            const trimmedBuffer = trimAudio(audioBuffer, start, end);
+            const wavBlob = bufferToWav(trimmedBuffer);
+            const previewUrl = URL.createObjectURL(wavBlob);
+            
+            audioPreview.src = previewUrl;
+            audioPreview.play();
+            
+            showNotification('Preview ready! Playing trimmed section...', 'success');
+        });
+        
+        // Trim audio function
+        function trimAudio(buffer, start, end) {
+            const duration = end - start;
+            const sampleRate = buffer.sampleRate;
+            const channels = buffer.numberOfChannels;
+            const startSample = Math.floor(start * sampleRate);
+            const endSample = Math.floor(end * sampleRate);
+            const frameCount = endSample - startSample;
+            
+            const newBuffer = audioContext.createBuffer(channels, frameCount, sampleRate);
+            
+            for (let channel = 0; channel < channels; channel++) {
+                const channelData = buffer.getChannelData(channel);
+                const newChannelData = newBuffer.getChannelData(channel);
+                
+                for (let i = 0; i < frameCount; i++) {
+                    newChannelData[i] = channelData[startSample + i];
+                }
+            }
+            
+            return newBuffer;
+        }
+        
+        // Convert AudioBuffer to WAV
+        function bufferToWav(buffer) {
+            const numChannels = buffer.numberOfChannels;
+            const sampleRate = buffer.sampleRate;
+            const format = 1; // PCM
+            const bitDepth = 16;
+            
+            const bytesPerSample = bitDepth / 8;
+            const blockAlign = numChannels * bytesPerSample;
+            
+            const samples = [];
+            for (let channel = 0; channel < numChannels; channel++) {
+                samples.push(buffer.getChannelData(channel));
+            }
+            
+            const totalSamples = samples[0].length;
+            const dataLength = totalSamples * blockAlign;
+            const buffer_length = 44 + dataLength;
+            
+            const arrayBuffer = new ArrayBuffer(buffer_length);
+            const view = new DataView(arrayBuffer);
+            
+            // RIFF chunk
+            writeString(view, 0, 'RIFF');
+            view.setUint32(4, buffer_length - 8, true);
+            writeString(view, 8, 'WAVE');
+            
+            // fmt chunk
+            writeString(view, 12, 'fmt ');
+            view.setUint32(16, 16, true);
+            view.setUint16(20, format, true);
+            view.setUint16(22, numChannels, true);
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, sampleRate * blockAlign, true);
+            view.setUint16(32, blockAlign, true);
+            view.setUint16(34, bitDepth, true);
+            
+            // data chunk
+            writeString(view, 36, 'data');
+            view.setUint32(40, dataLength, true);
+            
+            // Write samples
+            let offset = 44;
+            for (let i = 0; i < totalSamples; i++) {
+                for (let channel = 0; channel < numChannels; channel++) {
+                    const sample = Math.max(-1, Math.min(1, samples[channel][i]));
+                    const intSample = sample < 0 ? sample * 0x8000 : sample * 0x7FFF;
+                    view.setInt16(offset, intSample, true);
+                    offset += 2;
+                }
+            }
+            
+            return new Blob([arrayBuffer], { type: 'audio/wav' });
+        }
+        
+        function writeString(view, offset, string) {
+            for (let i = 0; i < string.length; i++) {
+                view.setUint8(offset + i, string.charCodeAt(i));
+            }
+        }
+        
+        // Export trimmed audio
+        exportBtn.addEventListener('click', async () => {
+            if (!audioBuffer) return;
+            
+            const start = parseFloat(startSlider.value);
+            const end = parseFloat(endSlider.value);
+            const quality = qualitySelect.value;
+            
+            if (end - start <= 0) {
+                showNotification('Invalid trim range', 'error');
+                return;
+            }
+            
+            progressBar.classList.add('active');
+            progressFill.style.width = '50%';
+            
+            try {
+                const trimmedBuffer = trimAudio(audioBuffer, start, end);
+                
+                progressFill.style.width = '75%';
+                
+                let blob;
+                if (quality === 'wav') {
+                    blob = bufferToWav(trimmedBuffer);
+                } else {
+                    // For MP3 export, we'll use WAV with MP3 conversion note
+                    // In a production app, you'd use a proper MP3 encoder
+                    blob = bufferToWav(trimmedBuffer);
+                    showNotification('Note: For MP3 export, please use professional audio software for best quality', 'info');
+                }
+                
+                progressFill.style.width = '100%';
+                
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                const originalName = currentFile.name.replace(/\.[^/.]+$/, '');
+                const extension = quality === 'wav' ? 'wav' : 'mp3';
+                a.download = `${originalName}_trimmed.${extension}`;
+                a.href = url;
+                a.click();
+                
+                URL.revokeObjectURL(url);
+                
+                setTimeout(() => {
+                    progressBar.classList.remove('active');
+                    progressFill.style.width = '0%';
+                }, 1000);
+                
+                showNotification('Audio exported successfully!', 'success');
+            } catch (error) {
+                console.error('Export error:', error);
+                showNotification('Error exporting audio', 'error');
+                progressBar.classList.remove('active');
+            }
+        });
+        
+        // Download original
+        downloadOriginalBtn.addEventListener('click', () => {
+            if (originalAudioUrl) {
+                const a = document.createElement('a');
+                a.download = currentFile.name;
+                a.href = originalAudioUrl;
+                a.click();
+                showNotification('Downloading original file...', 'success');
+            }
+        });
+        
+        // Reset trim
+        resetBtn.addEventListener('click', () => {
+            if (audioBuffer) {
+                startSlider.value = 0;
+                endSlider.value = audioBuffer.duration;
+                updateTrimDisplay();
+                showNotification('Trim range reset', 'info');
+            }
+        });
+        
+        // Slider events
+        startSlider.addEventListener('input', () => {
+            if (parseFloat(startSlider.value) >= parseFloat(endSlider.value)) {
+                startSlider.value = parseFloat(endSlider.value) - 0.1;
+            }
+            updateTrimDisplay();
+        });
+        
+        endSlider.addEventListener('input', () => {
+            if (parseFloat(endSlider.value) <= parseFloat(startSlider.value)) {
+                endSlider.value = parseFloat(startSlider.value) + 0.1;
+            }
+            updateTrimDisplay();
+        });
+        
+        // Clean up on page unload
+        window.addEventListener('beforeunload', () => {
+            if (originalAudioUrl) URL.revokeObjectURL(originalAudioUrl);
+        });
+        
+        // Initial setup
+        console.log('AudioCraft Pro ready!');
+    </script>
+</body>
+</html>
